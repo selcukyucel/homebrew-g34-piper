@@ -2,29 +2,29 @@ name: Install the distributed package
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Operating system for the installation check
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - ubuntu-24.04
 
 permissions:
   contents: read
 
 jobs:
   install:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 25
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
     steps:
-      - name: Prepare the release for prepublication testing
-        if: github.event.repository.private
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tap="$(brew --repository)/Library/Taps/selcukyucel/homebrew-g34-piper"
-          mkdir -p "$(dirname "$tap")"
-          gh repo clone "$GITHUB_REPOSITORY" "$tap" -- --depth=1
-          cache="$(brew --cache --build-from-source selcukyucel/g34-piper/g34-piper)"
-          mkdir -p "$(dirname "$cache")"
-          gh release download v0.1.0.dev3 --repo "$GITHUB_REPOSITORY" --pattern 'g34-piper-0.1.0.dev3.tar.gz' --output "$cache"
+      - name: Add Homebrew to the Linux path
+        if: runner.os == 'Linux'
+        run: echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
       - name: Install Piper with Homebrew
         run: brew install selcukyucel/g34-piper/g34-piper
       - name: Run the formula test
